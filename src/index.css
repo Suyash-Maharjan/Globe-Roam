@@ -526,6 +526,24 @@ a {
     color: white;
   }
 
+  /* Inner pages and auth pages: dark dropdown so white text is readable */
+  .navbar-inner .nav-links {
+    background: #0f1611;
+  }
+
+  .navbar-inner .nav-links a,
+  .navbar-inner .nav-user {
+    color: white;
+  }
+
+  .navbar-inner .menu-toggle {
+    color: white;
+  }
+
+  .nav-user {
+    margin-left: 0;
+  }
+
   .nav-links .signup-link {
     display: inline-block;
     text-align: center;
