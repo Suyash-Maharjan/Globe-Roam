@@ -1,7 +1,13 @@
 
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth";
+
+const LOGIN_REASONS = {
+  story: "Please log in to share your travel story.",
+  profile: "Please log in to view your profile.",
+  save: "Please log in to save places.",
+};
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -10,6 +16,8 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [isError, setIsError] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
+  const from = location.state?.from || "/";
   const { login } = useAuth();
   const timer = useRef(null);
 
@@ -31,7 +39,7 @@ async function handleSubmit(e) {
 
   setIsError(false);
   setMessage("Welcome back! Redirecting...");
-  timer.current = setTimeout(() => navigate("/"), 800);
+  timer.current = setTimeout(() => navigate(from), 800);
 }
 
   return (
@@ -39,7 +47,9 @@ async function handleSubmit(e) {
       <form className="auth-card" onSubmit={handleSubmit}>
         <p className="auth-eyebrow">WELCOME BACK</p>
         <h1>Login</h1>
-        <p className="auth-subtitle">Continue your journey with Globe Roam.</p>
+        <p className="auth-subtitle">
+          {LOGIN_REASONS[location.state?.reason] || "Continue your journey with Globe Roam."}
+        </p>
 
         <label htmlFor="email-address">Email address</label>
         <input

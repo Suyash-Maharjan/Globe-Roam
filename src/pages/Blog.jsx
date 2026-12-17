@@ -1,96 +1,126 @@
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { BookOpen, PenLine, Search } from "lucide-react";
+import { articles, CATEGORIES } from "../data/articles";
+import { destinations } from "../data/destinations";
+import StoryCard from "../components/StoryCard";
+import { useWikiImages } from "../hooks/useWikiImages";
+import { useAsync } from "../hooks/useAsync";
+import { listStories } from "../services/stories";
+import { useAuth } from "../auth";
 
-import { ArrowRight, CalendarDays } from "lucide-react";
-
-const posts = [
-  {
-    title: "Discovering the Beauty of Kyoto",
-    date: "June 12, 2026",
-    description: "Explore the peaceful temples, traditional streets and beautiful culture of Japan.",
-    image: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=900"
-  },
-  {
-    title: "A Journey Through the Swiss Alps",
-    date: "May 28, 2026",
-    description: "Experience breathtaking mountain views and peaceful alpine villages.",
-    image: "https://images.unsplash.com/photo-1531366936337-7c912a4589a7?w=900"
-  },
-  {
-    title: "The Colourful Streets of Marrakech",
-    date: "May 14, 2026",
-    description: "Discover vibrant markets, beautiful architecture and Moroccan traditions.",
-    image: "https://images.unsplash.com/photo-1489749798305-4fea3ae63d43?w=900"
-  },
-  {
-    title: "Exploring the Beauty of Patagonia",
-    date: "April 30, 2026",
-    description: "A journey through glaciers, lakes and spectacular natural landscapes.",
-    image: "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=900"
-  },
-  {
-    title: "A Weekend in Paris",
-    date: "April 16, 2026",
-    description: "Discover charming streets, famous landmarks and unforgettable city views.",
-    image: "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?w=900"
-  },
-  {
-    title: "The Tropical Paradise of Palawan",
-    date: "April 2, 2026",
-    description: "Explore crystal-clear waters, beautiful beaches and tropical islands.",
-    image: "https://images.unsplash.com/photo-1510414842594-a61c69b5ae57?w=900"
-  }
-];
+const COVER_REQUESTS = destinations.map((d) => ({ id: d.slug, title: d.wiki, query: `${d.name} Nepal`, image: d.image }));
+const NEPAL_COVER = { id: "nepal", title: "Nepal", query: "Nepal Himalaya" };
+const REQUESTS = [...COVER_REQUESTS, NEPAL_COVER];
 
 function Blog() {
+  const { user } = useAuth();
+  const [category, setCategory] = useState("All");
+  const [query, setQuery] = useState("");
+  const images = useWikiImages(REQUESTS);
+  const { data: stories, loading } = useAsync(listStories, "all");
+
+  const matches = (s) => {
+    if (category !== "All" && s.category !== category) return false;
+    const q = query.trim().toLowerCase();
+    return !q || `${s.title} ${s.summary}`.toLowerCase().includes(q);
+  };
+
+  const editorial = useMemo(() => articles.filter(matches), [category, query]); // eslint-disable-line react-hooks/exhaustive-deps
+  const community = (stories || []).filter(matches);
+
   return (
     <main className="blog-page">
       <section className="blog-hero">
-        <p className="eyebrow">STORIES FROM AROUND THE WORLD</p>
-        <h1>Travel Stories & <span>Inspiration.</span></h1>
+        <p className="eyebrow">NEPAL TRAVEL COMMUNITY</p>
+        <h1>Stories from the <span>Himalaya &amp; Beyond.</span></h1>
         <p>
-          Discover new places, travel experiences and stories
-          that inspire your next adventure.
+          Trekking diaries, hidden places, food, festivals and practical guides, from our editors
+          and from travellers like you.
         </p>
+        <div className="blog-cta">
+          <Link to="/blog/write" className="primary-btn">
+            <PenLine size={17} aria-hidden="true" /> Share your story
+          </Link>
+          {user && (
+            <Link to="/profile#stories" className="secondary-btn">
+              <BookOpen size={17} aria-hidden="true" /> My stories
+            </Link>
+          )}
+        </div>
       </section>
 
       <section className="blog-list section">
-        <div className="blog-heading">
-          <div>
-            <p className="eyebrow">OUR JOURNAL</p>
-            <h2>Latest <span>Stories</span></h2>
-          </div>
+        <div className="destination-filters">
+          <label className="destination-search">
+            <Search size={16} aria-hidden="true" />
+            <input
+              type="search"
+              placeholder="Search stories"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              aria-label="Search stories"
+            />
+          </label>
         </div>
-
-        <div className="blog-grid">
-          {posts.map((post) => (
-            <article className="blog-card" key={post.title}>
-              <div className="blog-image">
-                <img
-                src={post.image}
-                alt={post.title}
-                loading="lazy"
-                />
-              </div>
-
-              <div className="blog-info">
-                <p className="blog-date">
-                  <CalendarDays size={14} /> {post.date}
-                </p>
-
-                <h3>{post.title}</h3>
-                <p>{post.description}</p>
-
-                <a
-                    href={`https://www.google.com/search?q=${encodeURIComponent(post.title)}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="blog-link"
-                    >
-                    Read More <ArrowRight size={16} />
-                </a>
-              </div>
-            </article>
+        <div className="region-tabs category-tabs" role="group" aria-label="Filter by category">
+          {["All", ...CATEGORIES].map((c) => (
+            <button
+              key={c}
+              type="button"
+              className={c === category ? "active" : ""}
+              aria-pressed={c === category}
+              onClick={() => setCategory(c)}
+            >
+              {c}
+            </button>
           ))}
         </div>
+
+        <div className="blog-heading">
+          <div>
+            <p className="eyebrow">GUIDES &amp; STORIES</p>
+            <h2>Globe Roam <span>Editorial</span></h2>
+          </div>
+        </div>
+        {editorial.length === 0 ? (
+          <p className="destination-empty">No editorial stories match your filters.</p>
+        ) : (
+          <div className="blog-grid">
+            {editorial.map((a) => (
+              <StoryCard key={a.id} story={a} image={images[a.destination]} />
+            ))}
+          </div>
+        )}
+
+        <div className="blog-heading community-heading">
+          <div>
+            <p className="eyebrow">FROM TRAVELLERS</p>
+            <h2>Community <span>Stories</span></h2>
+          </div>
+          <p>
+            Stories you share are stored in this browser only in this prototype, so they are not
+            visible to other people or other devices yet.
+          </p>
+        </div>
+        {loading ? (
+          <p className="destination-empty">Loading stories…</p>
+        ) : community.length === 0 ? (
+          <div className="community-empty">
+            <p>
+              {stories && stories.length > 0
+                ? "No community stories match your filters."
+                : "No community stories yet. Be the first to share a trip."}
+            </p>
+            <Link to="/blog/write" className="destination-link">Share your story</Link>
+          </div>
+        ) : (
+          <div className="blog-grid">
+            {community.map((s) => (
+              <StoryCard key={s.id} story={s} image={images[s.destination]} community />
+            ))}
+          </div>
+        )}
       </section>
     </main>
   );

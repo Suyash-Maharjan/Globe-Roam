@@ -14,8 +14,8 @@ function Footer() {
             GLOBE<span>ROAM.</span>
           </Link>
           <p>
-            Discover new places, experience different cultures,
-            and create memories that last a lifetime.
+            Discover Nepal: Himalayan trails, ancient cities, jungle
+            and lakes, with stories from people who have been there.
           </p>
         </div>
 
@@ -23,6 +23,8 @@ function Footer() {
           <h3>Explore</h3>
           <Link to="/">Home</Link>
           <Link to="/destinations">Destinations</Link>
+          <Link to="/planner">Plan a Trip</Link>
+          <Link to="/book">Flights, Buses &amp; Hotels</Link>
           <Link to="/blog">Travel Blog</Link>
           <Link to="/contact">Contact Us</Link>
         </div>
@@ -37,7 +39,7 @@ function Footer() {
 
         <div className="footer-social">
           <h3>Stay Connected</h3>
-          <p>Follow us for travel inspiration and updates.</p>
+          <p>Questions about Nepal travel? Get in touch.</p>
           <div className="social-icons">
           
             <a href="mailto:hello@globeroam.com" aria-label="Email">
@@ -48,7 +50,7 @@ function Footer() {
       </div>
 
       <div className="footer-bottom">
-        <p>© 2026 Globe Roam. All rights reserved.</p>
+        <p>© 2026 Globe Roam. All rights reserved. Destination photos from Wikipedia / Wikimedia Commons contributors.</p>
         <button
           type="button"
           className="back-to-top"

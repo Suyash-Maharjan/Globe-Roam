@@ -1,32 +1,42 @@
-
 import {
   ArrowRight,
-  Globe,
+  Bed,
+  Compass,
+  Heart,
   Leaf,
-  Heart
+  PenLine,
+  Mountain,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import Reveal from "../components/Reveal";
+import DestinationCard from "../components/DestinationCard";
+import { getDestination } from "../data/destinations";
+import { useWikiImages } from "../hooks/useWikiImages";
+
+const FEATURED = ["pokhara", "chitwan", "lumbini"].map(getDestination);
+const REQUESTS = FEATURED.map((d) => ({ id: d.slug, title: d.wiki, query: `${d.name} Nepal`, image: d.image }));
 
 function Home() {
+  const images = useWikiImages(REQUESTS);
+
   return (
     <>
       {/* HERO SECTION */}
       <section className="hero">
         <div className="hero-content">
           <p className="eyebrow">
-            THE WORLD IS YOURS TO DISCOVER
+            NEPAL · THE HIMALAYA AND BEYOND
           </p>
 
           <h1>
             Find Your <br />
             Own Way <br />
-            <span>Out There.</span>
+            <span>Through Nepal.</span>
           </h1>
 
           <p className="hero-description">
-            Beyond familiar paths lie extraordinary places,
-            unforgettable experiences and stories waiting to be lived.
+            From Himalayan trails to ancient Newar cities and Terai jungle,
+            discover places, plan your trip and read stories from fellow travellers.
           </p>
 
           <Link to="/destinations" className="primary-btn">
@@ -35,7 +45,7 @@ function Home() {
 
           <div className="hero-note">
             <span></span>
-            CURATED INSPIRATION FOR THE CURIOUS TRAVELLER
+            YOUR GUIDE TO TRAVEL IN NEPAL
           </div>
         </div>
       </section>
@@ -46,14 +56,68 @@ function Home() {
           <p className="eyebrow">WELCOME TO GLOBE ROAM</p>
 
           <h2>
-            The world is waiting. <span>Go explore.</span>
+            One country, endless ways <span>to explore.</span>
           </h2>
 
           <p>
-            At Globe Roam, we believe travelling is more than just visiting
-            places. It's about experiencing different cultures, meeting new
-            people and creating unforgettable memories along the way.
+            Globe Roam is built around Nepal: from the temples of the
+            Kathmandu Valley and the lakes of Pokhara to the trails of Everest and
+            Annapurna. Browse destinations, plan an itinerary and find flights,
+            buses and stays.
           </p>
+        </section>
+      </Reveal>
+
+      {/* FEATURED DESTINATIONS */}
+      <Reveal>
+        <section className="home-featured section">
+          <p className="eyebrow">FEATURED DESTINATIONS</p>
+          <h2>Start with <span>these.</span></h2>
+          <div className="destination-grid">
+            {FEATURED.map((d) => (
+              <DestinationCard key={d.slug} dest={d} image={images[d.slug]} />
+            ))}
+          </div>
+          <Link to="/destinations" className="destination-link home-all-link">
+            See all 14 destinations <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        </section>
+      </Reveal>
+
+      {/* WHAT YOU CAN DO */}
+      <Reveal>
+        <section className="values-section section">
+          <p className="eyebrow">PLAN WITH GLOBE ROAM</p>
+          <h2>Your journey, <span>three ways</span></h2>
+
+          <div className="values">
+            <Link to="/planner" className="value-card feature-link">
+              <Compass size={34} />
+              <h3>Plan a Trip</h3>
+              <p>
+                Choose your interests, budget and trip length and get a
+                suggested itinerary for your destination.
+              </p>
+            </Link>
+
+            <Link to="/book" className="value-card feature-link">
+              <Bed size={34} />
+              <h3>Flights, Buses &amp; Hotels</h3>
+              <p>
+                Enter your trip details and continue to a booking
+                provider to compare and book.
+              </p>
+            </Link>
+
+            <Link to="/blog" className="value-card feature-link">
+              <PenLine size={34} />
+              <h3>Share Your Story</h3>
+              <p>
+                Read travel guides and add your own Nepal story to the
+                community.
+              </p>
+            </Link>
+          </div>
         </section>
       </Reveal>
 
@@ -64,19 +128,18 @@ function Home() {
 
           <div className="mission-content">
             <p className="eyebrow">OUR PURPOSE</p>
-            <h2>Making every journey <span>meaningful.</span></h2>
+            <h2>Making every journey in Nepal <span>meaningful.</span></h2>
 
             <h3>Our Mission</h3>
             <p>
-              To inspire people to explore the world responsibly while
+              To inspire people to explore Nepal responsibly while
               encouraging cultural exchange and meaningful connections.
             </p>
 
             <h3>Our Vision</h3>
             <p>
-              To create a world where travel brings people closer,
-              supports communities and helps preserve the beauty
-              of our planet.
+              To see travel in Nepal support local communities and help
+              protect its mountains, forests and heritage.
             </p>
           </div>
         </section>
@@ -94,7 +157,7 @@ function Home() {
               <h3>Sustainable Travel</h3>
               <p>
                 Encouraging responsible tourism and protecting
-                the natural beauty of our destinations.
+                Nepal&apos;s natural beauty.
               </p>
             </div>
 
@@ -102,17 +165,17 @@ function Home() {
               <Heart size={34} />
               <h3>Community Building</h3>
               <p>
-                Building meaningful relationships with local
-                communities and fellow travellers.
+                Supporting homestays, local guides and the communities
+                that welcome visitors.
               </p>
             </div>
 
             <div className="value-card">
-              <Globe size={34} />
-              <h3>Cultural Exchange</h3>
+              <Mountain size={34} />
+              <h3>Cultural Respect</h3>
               <p>
-                Discovering different traditions, lifestyles
-                and perspectives through travel.
+                Learning about Nepal&apos;s many traditions, languages and
+                faiths with curiosity and care.
               </p>
             </div>
           </div>

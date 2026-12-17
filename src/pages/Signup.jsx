@@ -53,7 +53,7 @@ async function handleSubmit(e) {
       <form className="auth-card" onSubmit={handleSubmit}>
         <p className="auth-eyebrow">YOUR NEXT ADVENTURE STARTS HERE</p>
         <h1>Create Account</h1>
-        <p className="auth-subtitle">Join Globe Roam and explore the world.</p>
+        <p className="auth-subtitle">Join Globe Roam and explore Nepal.</p>
 
         <label htmlFor="full-name">Full name</label>
         <input

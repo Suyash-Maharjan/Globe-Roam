@@ -1,151 +1,135 @@
-
 import { useMemo, useState } from "react";
-import { ArrowRight, MapPin, Search } from "lucide-react";
+import { Search, X } from "lucide-react";
+import {
+  destinations,
+  PROVINCES,
+  REGION_TYPES,
+  CATEGORY_IDS,
+  labelForInterest,
+} from "../data/destinations";
+import DestinationCard from "../components/DestinationCard";
+import { useWikiImages } from "../hooks/useWikiImages";
 
-const destinations = [
-  {
-    name: "Nepal",
-    country: "ASIA",
-    description: "Discover the Himalayas, peaceful lakes and breathtaking mountain landscapes.",
-    image: "https://images.unsplash.com/photo-1544735716-392fe2489ffa?w=900"
-  },
-  {
-    name: "Japan",
-    country: "ASIA",
-    description: "Experience a beautiful blend of ancient traditions and modern life.",
-    image: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=900"
-  },
-  {
-    name: "Italy",
-    country: "EUROPE",
-    description: "Explore historic architecture, charming streets and Italian culture.",
-    image: "https://images.unsplash.com/photo-1516483638261-f4dbaf036963?w=900"
-  },
-  {
-    name: "Peru",
-    country: "SOUTH AMERICA",
-    description: "Explore ancient wonders and spectacular landscapes.",
-    image: "https://images.unsplash.com/photo-1526392060635-9d6019884377?w=900"
-  },
-  {
-    name: "New Zealand",
-    country: "OCEANIA",
-    description: "Discover incredible mountains, lakes and natural beauty.",
-    image: "https://images.unsplash.com/photo-1469521669194-babb45599def?w=900"
-  },
-  {
-    name: "Morocco",
-    country: "AFRICA",
-    description: "Experience colourful markets, deserts and rich traditions.",
-    image: "https://images.unsplash.com/photo-1539020140153-e479b8c22e70?w=900"
-  },
-  {
-    name: "Australia",
-    country: "OCEANIA",
-    description: "Enjoy beautiful coastlines, vibrant cities and unique wildlife.",
-    image: "https://images.unsplash.com/photo-1506973035872-a4ec16b8e8d9?w=900"
-  }
-];
-
-const regions = ["ALL", ...new Set(destinations.map((d) => d.country))];
+const IMAGE_REQUESTS = destinations.map((d) => ({ id: d.slug, title: d.wiki, query: `${d.name} Nepal`, image: d.image }));
 
 function Destinations() {
   const [query, setQuery] = useState("");
-  const [region, setRegion] = useState("ALL");
+  const [province, setProvince] = useState("All");
+  const [region, setRegion] = useState("All");
+  const [category, setCategory] = useState("all");
+  const images = useWikiImages(IMAGE_REQUESTS);
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return destinations.filter(
-      (d) =>
-        (region === "ALL" || d.country === region) &&
-        (!q ||
-          d.name.toLowerCase().includes(q) ||
-          d.description.toLowerCase().includes(q))
-    );
-  }, [query, region]);
+    return destinations.filter((d) => {
+      if (province !== "All" && d.province !== province) return false;
+      if (region !== "All" && d.region !== region) return false;
+      if (category !== "all" && !d.categories.includes(category)) return false;
+      if (!q) return true;
+      const haystack = [
+        d.name,
+        d.short,
+        d.province,
+        d.region,
+        ...d.attractions.map((a) => a.name),
+      ]
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [query, province, region, category]);
+
+  const filtersActive = query || province !== "All" || region !== "All" || category !== "all";
+
+  function clearAll() {
+    setQuery("");
+    setProvince("All");
+    setRegion("All");
+    setCategory("all");
+  }
 
   return (
     <main className="destinations-page">
       <section className="destination-hero">
         <p className="eyebrow">EXPLORE • DISCOVER • EXPERIENCE</p>
-        <h1>Discover Your Next <span>Adventure.</span></h1>
+        <h1>Discover Your Next <span>Nepal Adventure.</span></h1>
         <p>
-          From breathtaking mountains to beautiful coastlines,
-          find the destination that inspires your next journey.
+          From Himalayan trails and sacred lakes to Terai jungles and ancient
+          Newar cities, find the part of Nepal that inspires your journey.
         </p>
       </section>
 
       <section className="destination-list section">
         <div className="destination-heading">
           <div>
-            <p className="eyebrow">EXPLORE THE WORLD</p>
+            <p className="eyebrow">EXPLORE NEPAL</p>
             <h2>Popular <span>Destinations</span></h2>
           </div>
-          <p>Find inspiration for your next unforgettable journey.</p>
+          <p>Search by place or attraction, or filter by province, region and travel style.</p>
         </div>
 
         <div className="destination-filters">
           <label className="destination-search">
-            <Search size={16} />
+            <Search size={16} aria-hidden="true" />
             <input
               type="search"
-              placeholder="Search destinations..."
+              placeholder="Search destinations or attractions, e.g. Phewa Lake"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               aria-label="Search destinations"
             />
           </label>
 
-          <div className="region-tabs" role="group" aria-label="Filter by region">
-            {regions.map((r) => (
-              <button
-                key={r}
-                type="button"
-                className={r === region ? "active" : ""}
-                aria-pressed={r === region}
-                onClick={() => setRegion(r)}
-              >
-                {r === "ALL" ? "All" : r}
-              </button>
-            ))}
+          <div className="filter-selects">
+            <label>
+              <span>Province</span>
+              <select value={province} onChange={(e) => setProvince(e.target.value)}>
+                <option>All</option>
+                {PROVINCES.map((p) => <option key={p}>{p}</option>)}
+              </select>
+            </label>
+            <label>
+              <span>Region</span>
+              <select value={region} onChange={(e) => setRegion(e.target.value)}>
+                <option>All</option>
+                {REGION_TYPES.map((r) => <option key={r}>{r}</option>)}
+              </select>
+            </label>
           </div>
         </div>
 
+        <div className="region-tabs category-tabs" role="group" aria-label="Filter by travel category">
+          {["all", ...CATEGORY_IDS].map((c) => (
+            <button
+              key={c}
+              type="button"
+              className={c === category ? "active" : ""}
+              aria-pressed={c === category}
+              onClick={() => setCategory(c)}
+            >
+              {c === "all" ? "All" : labelForInterest(c)}
+            </button>
+          ))}
+        </div>
+
+        <p className="result-count" aria-live="polite">
+          Showing {visible.length} of {destinations.length} destinations
+          {filtersActive && (
+            <button type="button" className="clear-filters" onClick={clearAll}>
+              <X size={13} aria-hidden="true" /> Clear filters
+            </button>
+          )}
+        </p>
+
         {visible.length === 0 && (
           <p className="destination-empty">
-            No destinations match your search. Try something else.
+            No destinations match your search. Try different words or clear the filters.
           </p>
         )}
 
         <div className="destination-grid">
-          {visible.map((place) => (
-            <article className="destination-card" key={place.name}>
-              <div className="destination-image">
-                <img
-                  src={place.image}
-                  alt={`Scenery of ${place.name}`}
-                  loading="lazy"
-                />
-                <span className="destination-country">
-                  <MapPin size={13} /> {place.country}
-                </span>
-              </div>
-
-              <div className="destination-info">
-                <h3>{place.name}</h3>
-                <p>{place.description}</p>
-                <a
-                  href={`https://www.google.com/search?q=${encodeURIComponent(
-                    `Travel guide to ${place.name}`
-                  )}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="destination-link"
-                >
-                  Explore <ArrowRight size={16} />
-                </a>
-              </div>
-            </article>
+          {visible.map((d) => (
+            <DestinationCard key={d.slug} dest={d} image={images[d.slug]} />
           ))}
         </div>
       </section>
