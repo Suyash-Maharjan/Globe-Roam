@@ -19,6 +19,7 @@ import NotFound from "./NotFound";
 import { useWikiImages } from "../hooks/useWikiImages";
 import { useAsync } from "../hooks/useAsync";
 import { listStories } from "../services/stories";
+import ReviewsSection from "../components/ReviewsSection";
 
 function requestsFor(dest) {
   return [
@@ -41,7 +42,7 @@ export default function DestinationDetail() {
 
 function Detail({ dest }) {
   const images = useWikiImages(requestsFor(dest));
-  const { data: stories } = useAsync(listStories, `dest-${dest.slug}`);
+  const { data: stories } = useAsync(() => listStories({ destination: dest.slug }), `dest-${dest.slug}`);
   const related = [
     ...(stories || []).filter((s) => s.destination === dest.slug).map((s) => ({ ...s, community: true })),
     ...articles.filter((a) => a.destination === dest.slug),
@@ -143,6 +144,8 @@ function Detail({ dest }) {
           Wikimedia Commons contributors.
         </p>
       </section>
+
+      <ReviewsSection destination={dest} />
 
       {related.length > 0 && (
         <section className="detail-section detail-section-alt">

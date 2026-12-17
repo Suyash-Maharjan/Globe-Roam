@@ -4,6 +4,7 @@ import Avatar from "../Avatar";
 import { PRESET_AVATARS } from "../../lib/avatar";
 import { NAME_LIMITS, validateProfile } from "../../lib/profile";
 import { useAuth } from "../../auth";
+import { useToast } from "../../toast";
 
 function initialState(user) {
   const avatar = user.avatar || "";
@@ -15,10 +16,10 @@ function initialState(user) {
   };
 }
 
-// Edit display name and picture. Email is shown read-only: this demo auth cannot
-// safely change it. Password changes are intentionally not offered.
+// Edit display name and picture. Email is shown read-only. Passwords are changed in the Security tab.
 export default function EditProfileForm({ onClose }) {
   const { user, updateProfile } = useAuth();
+  const toast = useToast();
   const [form, setForm] = useState(() => initialState(user));
   const [errors, setErrors] = useState({});
   const [status, setStatus] = useState({ type: "", text: "" });
@@ -43,6 +44,7 @@ export default function EditProfileForm({ onClose }) {
     if (result.ok) {
       setErrors({});
       setStatus({ type: "success", text: "Profile updated." });
+      toast.success("Profile updated.");
     } else if (result.errors) {
       setErrors(result.errors);
       setStatus({ type: "error", text: "Please fix the highlighted fields." });
@@ -71,7 +73,7 @@ export default function EditProfileForm({ onClose }) {
         <div className="field">
           <label htmlFor="pf-email">Email</label>
           <input id="pf-email" value={user.email} readOnly disabled aria-describedby="pf-email-hint" />
-          <p className="field-hint" id="pf-email-hint">Email cannot be changed in this demo.</p>
+          <p className="field-hint" id="pf-email-hint">Your email cannot be changed here.</p>
         </div>
       </div>
 
@@ -133,7 +135,7 @@ export default function EditProfileForm({ onClose }) {
         </button>
       </div>
       <p className="fine-print profile-edit-note">
-        Password changes and recovery are not available yet. They need a real authentication backend.
+        To change your password, open the Security tab on your profile.
       </p>
     </form>
   );

@@ -1,5 +1,5 @@
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Info } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { articleById } from "../data/articles";
 import { getDestination } from "../data/destinations";
 import ArticleBody from "../components/ArticleBody";
@@ -7,11 +7,12 @@ import NotFound from "./NotFound";
 import { useWikiImages } from "../hooks/useWikiImages";
 import { useAsync } from "../hooks/useAsync";
 import { getStory } from "../services/stories";
+import { errorMessage } from "../services/api";
 
 export default function BlogPost() {
   const { id } = useParams();
   const editorial = articleById[id];
-  const { data: userStory, loading } = useAsync(
+  const { data: userStory, error, loading, reload } = useAsync(
     () => (editorial ? Promise.resolve(null) : getStory(id)),
     `story-${id}`
   );
@@ -26,6 +27,16 @@ export default function BlogPost() {
   if (!editorial && loading) {
     return <main className="article-page"><p className="destination-empty">Loading…</p></main>;
   }
+  if (!editorial && error) {
+    return (
+      <main className="article-page">
+        <div className="community-empty">
+          <p>{errorMessage(error, "Could not load this story.")}</p>
+          <button type="button" className="secondary-btn" onClick={reload}>Try again</button>
+        </div>
+      </main>
+    );
+  }
   if (!story) return <NotFound />;
 
   return (
@@ -34,12 +45,6 @@ export default function BlogPost() {
         <ArrowLeft size={15} aria-hidden="true" /> All stories
       </Link>
       <ArticleBody story={story} image={images.cover} />
-      {!editorial && (
-        <p className="notice">
-          <Info size={16} aria-hidden="true" /> This is a community story. It is stored only in the
-          browser it was written in.
-        </p>
-      )}
       <div className="article-footer">
         <Link to="/blog" className="secondary-btn">Back to all stories</Link>
         {dest && (

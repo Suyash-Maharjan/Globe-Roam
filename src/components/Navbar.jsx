@@ -24,7 +24,7 @@ function Navbar() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
-  const { user, logout } = useAuth();
+  const { user, ready, logout } = useAuth();
 
   const isHome = location.pathname === "/";
   const isAuth = location.pathname === "/login" || location.pathname === "/signup";
@@ -51,8 +51,8 @@ function Navbar() {
   }
 
   function handleLogout() {
-    logout(); // protected pages redirect home (see RequireAuth)
     closeMenu();
+    logout(); // protected pages redirect home (see RequireAuth)
   }
 
   return (
@@ -91,7 +91,7 @@ function Navbar() {
               ))}
             </div>
 
-            {user ? (
+            {!ready ? null : user ? (
               <>
                 {/* Desktop: avatar + name + dropdown */}
                 <UserMenu user={user} onLogout={handleLogout} />

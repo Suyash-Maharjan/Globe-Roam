@@ -8,6 +8,8 @@ import { LIMITS, createStory, updateStory, validateStory } from "../services/sto
 import ArticleBody from "../components/ArticleBody";
 import { useWikiImages } from "../hooks/useWikiImages";
 import { useAuth } from "../auth";
+import { useToast } from "../toast";
+import { errorMessage } from "../services/api";
 
 const EMPTY = { title: "", destination: "", category: "", summary: "", content: "", coverImage: "" };
 
@@ -26,6 +28,7 @@ function toForm(story) {
 export default function WriteStory({ existing = null }) {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const toast = useToast();
   const [form, setForm] = useState(existing ? toForm(existing) : EMPTY);
   const [errors, setErrors] = useState({});
   const [step, setStep] = useState("edit");
@@ -62,15 +65,16 @@ export default function WriteStory({ existing = null }) {
     setSubmitError("");
     try {
       const story = existing
-        ? await updateStory(existing.id, form, user.email)
-        : await createStory(form, { name: user.name, email: user.email });
+        ? await updateStory(existing.id, form)
+        : await createStory(form);
+      toast.success(existing ? "Story updated." : "Story published!");
       navigate(`/blog/${story.id}`);
     } catch (err) {
       if (err.fields) {
         setErrors(err.fields);
         setStep("edit");
       } else {
-        setSubmitError("We could not save your story. Your browser's storage may be full or blocked.");
+        setSubmitError(errorMessage(err, "We could not save your story."));
       }
       setBusy(false);
     }
@@ -121,9 +125,9 @@ export default function WriteStory({ existing = null }) {
 
       <section className="write-wrap">
         <p className="notice">
-          <Info size={16} aria-hidden="true" /> Prototype note: stories are saved in this browser
-          only (localStorage). They are not shared with other people or devices, and clearing site
-          data will delete them. Text is shown exactly as typed; HTML and scripts are never run.
+          <Info size={16} aria-hidden="true" /> Your story is published on Globe Roam under your name
+          and can be read by everyone. You can edit or delete it any time from your profile. Text is
+          shown exactly as typed; HTML and scripts are never run.
         </p>
 
         <form className="write-form" onSubmit={preview} noValidate>

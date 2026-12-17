@@ -6,6 +6,7 @@ import { destinations } from "../data/destinations";
 import StoryCard from "../components/StoryCard";
 import { useWikiImages } from "../hooks/useWikiImages";
 import { useAsync } from "../hooks/useAsync";
+import { errorMessage } from "../services/api";
 import { listStories } from "../services/stories";
 import { useAuth } from "../auth";
 
@@ -18,7 +19,7 @@ function Blog() {
   const [category, setCategory] = useState("All");
   const [query, setQuery] = useState("");
   const images = useWikiImages(REQUESTS);
-  const { data: stories, loading } = useAsync(listStories, "all");
+  const { data: stories, error, loading, reload } = useAsync(listStories, "all");
 
   const matches = (s) => {
     if (category !== "All" && s.category !== category) return false;
@@ -99,12 +100,16 @@ function Blog() {
             <h2>Community <span>Stories</span></h2>
           </div>
           <p>
-            Stories you share are stored in this browser only in this prototype, so they are not
-            visible to other people or other devices yet.
+            Stories shared by travellers, published under their own names.
           </p>
         </div>
         {loading ? (
           <p className="destination-empty">Loading stories…</p>
+        ) : error ? (
+          <div className="community-empty">
+            <p>{errorMessage(error, "Could not load community stories.")}</p>
+            <button type="button" className="secondary-btn" onClick={reload}>Try again</button>
+          </div>
         ) : community.length === 0 ? (
           <div className="community-empty">
             <p>

@@ -5,10 +5,12 @@ import Avatar from "../components/Avatar";
 import EditProfileForm from "../components/profile/EditProfileForm";
 import MyStoriesPanel from "../components/profile/MyStoriesPanel";
 import SavedPlacesPanel from "../components/profile/SavedPlacesPanel";
+import ChangePasswordForm from "../components/profile/ChangePasswordForm";
+import { errorMessage } from "../services/api";
 import { useAuth } from "../auth";
 import { useAsync } from "../hooks/useAsync";
 import { useSavedPlaces } from "../hooks/useSavedPlaces";
-import { listStoriesByAuthor } from "../services/stories";
+import { listMyStories } from "../services/stories";
 
 function memberSince(iso) {
   if (!iso) return null;
@@ -23,14 +25,15 @@ export default function Profile() {
   const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
   const { count: savedCount } = useSavedPlaces();
-  const { data, loading, reload } = useAsync(() => listStoriesByAuthor(user.email), `profile-${user.email}`);
+  const { data, error, loading, reload } = useAsync(listMyStories, `profile-${user.id}`);
 
-  const tab = location.hash === "#saved" ? "saved" : "stories";
+  const tab = location.hash === "#saved" ? "saved" : location.hash === "#security" ? "security" : "stories";
   const stories = data || [];
+  const publishedCount = stories.filter((s) => s.status === "published").length;
   const since = memberSince(user.joinedAt);
 
   function selectTab(next) {
-    navigate({ pathname: "/profile", hash: next === "saved" ? "#saved" : "#stories" }, { replace: true });
+    navigate({ pathname: "/profile", hash: `#${next}` }, { replace: true });
   }
 
   return (
@@ -56,7 +59,7 @@ export default function Profile() {
         </div>
 
         <dl className="profile-stats">
-          <div><dt>Published stories</dt><dd>{loading ? "–" : stories.length}</dd></div>
+          <div><dt>Published stories</dt><dd>{loading ? "–" : publishedCount}</dd></div>
           <div><dt>Saved destinations</dt><dd>{savedCount}</dd></div>
         </dl>
       </section>
@@ -75,13 +78,25 @@ export default function Profile() {
           <button id="tab-saved" role="tab" type="button" aria-selected={tab === "saved"} aria-controls="panel-profile" className={tab === "saved" ? "active" : ""} onClick={() => selectTab("saved")}>
             Saved Places <span>{savedCount}</span>
           </button>
+          <button id="tab-security" role="tab" type="button" aria-selected={tab === "security"} aria-controls="panel-profile" className={tab === "security" ? "active" : ""} onClick={() => selectTab("security")}>
+            Security
+          </button>
         </div>
 
         <div id="panel-profile" role="tabpanel" aria-labelledby={`tab-${tab}`}>
           {tab === "stories" ? (
-            <MyStoriesPanel stories={stories} loading={loading} onChanged={reload} />
-          ) : (
+            error ? (
+              <div className="community-empty">
+                <p>{errorMessage(error, "Could not load your stories.")}</p>
+                <button type="button" className="secondary-btn" onClick={reload}>Try again</button>
+              </div>
+            ) : (
+              <MyStoriesPanel stories={stories} loading={loading} onChanged={reload} />
+            )
+          ) : tab === "saved" ? (
             <SavedPlacesPanel />
+          ) : (
+            <ChangePasswordForm />
           )}
         </div>
       </section>

@@ -4,22 +4,25 @@ import { ExternalLink, Pencil, PenLine, Trash2 } from "lucide-react";
 import { formatDate } from "../../lib/text";
 import { destinationName } from "../../lib/names";
 import { deleteStory } from "../../services/stories";
-import { useAuth } from "../../auth";
+import { useToast } from "../../toast";
+import { errorMessage } from "../../services/api";
+import LegacyImport from "./LegacyImport";
 
 // The logged-in user's own stories only. `stories` comes from listStoriesByAuthor().
 export default function MyStoriesPanel({ stories, loading, onChanged }) {
-  const { user } = useAuth();
+  const toast = useToast();
   const [confirmId, setConfirmId] = useState(null);
   const [error, setError] = useState("");
 
   async function remove(story) {
     setError("");
     try {
-      await deleteStory(story.id, user.email);
+      await deleteStory(story.id);
       setConfirmId(null);
+      toast.success("Story deleted.");
       onChanged();
-    } catch {
-      setError("We could not delete that story. Your browser's storage may be blocked.");
+    } catch (err) {
+      setError(errorMessage(err, "We could not delete that story."));
     }
   }
 
@@ -48,7 +51,8 @@ export default function MyStoriesPanel({ stories, loading, onChanged }) {
               <div className="story-row-main">
                 <Link to={`/blog/${s.id}`} className="story-row-title">{s.title}</Link>
                 <p className="story-row-meta">
-                  {destinationName(s.destination)} · {s.category} · Published {formatDate(s.createdAt)}
+                  {destinationName(s.destination)} · {s.category} · {s.status === "published" ? "Published" : "Saved"} {formatDate(s.createdAt)}
+                  {s.status !== "published" && <span className={`story-status status-${s.status}`}>{s.status === "rejected" ? "Not approved" : "Draft"}</span>}
                 </p>
               </div>
 
@@ -71,6 +75,8 @@ export default function MyStoriesPanel({ stories, loading, onChanged }) {
           ))}
         </ul>
       )}
+
+      <LegacyImport onImported={onChanged} />
     </div>
   );
 }

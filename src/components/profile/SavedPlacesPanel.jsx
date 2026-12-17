@@ -6,7 +6,7 @@ import { useWikiImages } from "../../hooks/useWikiImages";
 import { getDestination } from "../../data/destinations";
 
 export default function SavedPlacesPanel() {
-  const { items, remove } = useSavedPlaces();
+  const { items, remove, loading, failed } = useSavedPlaces();
   const dests = items.map((i) => getDestination(i.slug));
   const images = useWikiImages(
     dests.map((d) => ({ id: d.slug, title: d.wiki, query: `${d.name} Nepal`, image: d.image }))
@@ -19,7 +19,11 @@ export default function SavedPlacesPanel() {
         <Link to="/destinations" className="secondary-btn">Browse destinations</Link>
       </div>
 
-      {dests.length === 0 ? (
+      {loading ? (
+        <p className="destination-empty">Loading saved places…</p>
+      ) : failed ? (
+        <p className="field-error" role="alert">Could not load your saved places. Refresh the page to try again.</p>
+      ) : dests.length === 0 ? (
         <div className="community-empty">
           <p>You have not saved any places yet. Tap the bookmark on a destination to keep it here.</p>
           <Link to="/destinations" className="destination-link">Discover destinations</Link>

@@ -1,6 +1,6 @@
 
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth";
 
 export default function Signup() {
@@ -14,6 +14,7 @@ export default function Signup() {
   const [loading, setLoading] = useState(false);
   const [isError, setIsError] = useState(false);
   const navigate = useNavigate();
+  const from = useLocation().state?.from || "/";
   const { signup } = useAuth();
   const timer = useRef(null);
 
@@ -32,6 +33,11 @@ async function handleSubmit(e) {
     setMessage("Passwords do not match.");
     return;
   }
+  if (form.password.length < 8) {
+    setIsError(true);
+    setMessage("Password must be at least 8 characters.");
+    return;
+  }
 
   setLoading(true);
   const result = await signup(form);
@@ -44,8 +50,8 @@ async function handleSubmit(e) {
   }
 
   setIsError(false);
-  setMessage("Account created! Redirecting to login...");
-  timer.current = setTimeout(() => navigate("/login"), 1200);
+  setMessage("Account created! Welcome to Globe Roam.");
+  timer.current = setTimeout(() => navigate(from), 900);
 }
 
   return (
@@ -84,10 +90,10 @@ async function handleSubmit(e) {
           autoComplete="new-password"
           type="password"
           name="password"
-          placeholder="Create a password"
+          placeholder="Create a password (8+ characters)"
           value={form.password}
           onChange={handleChange}
-          minLength="6"
+          minLength="8"
           required
         />
 
@@ -100,7 +106,7 @@ async function handleSubmit(e) {
           placeholder="Confirm your password"
           value={form.confirmPassword}
           onChange={handleChange}
-          minLength="6"
+          minLength="8"
           required
         />
 

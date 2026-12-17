@@ -1,73 +1,48 @@
-// Saved places (bookmarked destinations), stored per user.
-//
-// PROTOTYPE: kept in this browser's localStorage under the user's email, so two
-// accounts in the same browser never share a list. Replace with API calls
-// (e.g. GET/PUT /api/me/saved-places) once a backend exists.
+// Saved destinations, stored in PostgreSQL per account (see server/controllers/saved.js).
+// A tiny module-level store keeps every bookmark button, the profile page and the stats
+// in sync, with optimistic updates that roll back if the server refuses.
 
-const KEY = "globeroam_saved_v1";
-const EVENT = "globeroam-saved-changed";
+import { api } from "./api";
 
-function readMap() {
+let state = { userId: null, status: "idle", items: [] };
+const listeners = new Set();
+
+function emit(next) {
+  state = next;
+  listeners.forEach((l) => l());
+}
+
+export const subscribeSaved = (l) => {
+  listeners.add(l);
+  return () => listeners.delete(l);
+};
+export const getSavedSnapshot = () => state;
+
+export async function loadSaved(userId) {
+  emit({ userId, status: "loading", items: [] });
   try {
-    const parsed = JSON.parse(localStorage.getItem(KEY) || "{}");
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+    const { saved } = await api.get("/saved");
+    if (state.userId === userId) emit({ userId, status: "ready", items: saved.map((s) => ({ slug: s.destinationId, savedAt: s.savedAt })) });
   } catch {
-    return {};
+    if (state.userId === userId) emit({ userId, status: "error", items: [] });
   }
 }
 
-// Raw string snapshot used with useSyncExternalStore.
-export function readSavedRaw() {
+// Called on logout / expired session so the next account never sees this list.
+export function resetSaved() {
+  emit({ userId: null, status: "idle", items: [] });
+}
+
+// Optimistic: updates the UI at once, then tells the server. Throws (after rolling back) on failure.
+export async function setSaved(slug, wantSaved) {
+  const before = state;
+  const without = before.items.filter((i) => i.slug !== slug);
+  emit({ ...before, items: wantSaved ? [{ slug, savedAt: new Date().toISOString() }, ...without] : without });
   try {
-    return localStorage.getItem(KEY) || "";
-  } catch {
-    return "";
+    if (wantSaved) await api.put(`/saved/${encodeURIComponent(slug)}`);
+    else await api.del(`/saved/${encodeURIComponent(slug)}`);
+  } catch (err) {
+    if (state.userId === before.userId) emit({ ...state, items: before.items });
+    throw err;
   }
-}
-
-export function subscribeSaved(callback) {
-  window.addEventListener("storage", callback);
-  window.addEventListener(EVENT, callback);
-  return () => {
-    window.removeEventListener("storage", callback);
-    window.removeEventListener(EVENT, callback);
-  };
-}
-
-// Newest first: [{ slug, savedAt }]
-export function parseSaved(raw, email) {
-  if (!raw || !email) return [];
-  try {
-    const list = JSON.parse(raw)?.[email];
-    return Array.isArray(list) ? list.filter((s) => s && typeof s.slug === "string") : [];
-  } catch {
-    return [];
-  }
-}
-
-function write(map) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(map));
-    window.dispatchEvent(new Event(EVENT));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-// Returns the new saved state (true = saved), or null if storage failed.
-export function toggleSaved(email, slug) {
-  const map = readMap();
-  const list = Array.isArray(map[email]) ? map[email] : [];
-  const exists = list.some((s) => s.slug === slug);
-  map[email] = exists
-    ? list.filter((s) => s.slug !== slug)
-    : [{ slug, savedAt: new Date().toISOString() }, ...list];
-  return write(map) ? !exists : null;
-}
-
-export function removeSaved(email, slug) {
-  const map = readMap();
-  map[email] = (Array.isArray(map[email]) ? map[email] : []).filter((s) => s.slug !== slug);
-  return write(map);
 }
