@@ -3,6 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createPool } from "./config/db.js";
+import { seedDestinationsOnce } from "./services/destinations.js";
 
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), "migrations");
 
@@ -30,6 +31,8 @@ export async function migrate(pool, log = console.log) {
       applied++;
     }
     if (!applied) log("database is up to date");
+    // Copies src/data/destinations.js into PostgreSQL the first time only.
+    await seedDestinationsOnce(pool, log);
   } finally {
     client.release();
   }

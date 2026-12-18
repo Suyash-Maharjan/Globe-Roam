@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Bookmark, BookOpen, ChevronDown, LogOut, User } from "lucide-react";
+import { Bookmark, BookOpen, ChevronDown, LayoutDashboard, LogOut, User } from "lucide-react";
 import Avatar from "./Avatar";
 
 const ITEMS = [
@@ -62,6 +62,11 @@ export default function UserMenu({ user, onLogout }) {
             <Icon size={17} aria-hidden="true" /> {label}
           </Link>
         ))}
+        {user.role === "admin" && (
+          <Link to="/admin" onClick={() => setOpen(false)}>
+            <LayoutDashboard size={17} aria-hidden="true" /> Admin Dashboard
+          </Link>
+        )}
         <div className="user-dropdown-divider" role="separator" />
         <button
           type="button"

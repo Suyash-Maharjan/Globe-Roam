@@ -1,5 +1,7 @@
 
 import { useState } from "react";
+import { errorMessage } from "../services/api";
+import { sendContactMessage } from "../services/reports";
 import { Mail, MapPin, Send } from "lucide-react";
 
 export default function Contact() {
@@ -10,16 +12,28 @@ export default function Contact() {
     message: "",
   });
   const [submitted, setSubmitted] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
 
-  function handleSubmit(e) {
+  // Messages are saved for the Globe Roam team (admin dashboard). No email is sent from here.
+  async function handleSubmit(e) {
     e.preventDefault();
-    setSubmitted(true);
-    setForm({ name: "", email: "", subject: "", message: "" });
+    setBusy(true);
+    setError("");
+    try {
+      await sendContactMessage(form);
+      setSubmitted(true);
+      setForm({ name: "", email: "", subject: "", message: "" });
+    } catch (err) {
+      setError(err.fields ? Object.values(err.fields)[0] : errorMessage(err, "Could not send your message."));
+    }
+    setBusy(false);
   }
 
   function handleChange(e) {
     setForm({ ...form, [e.target.name]: e.target.value });
     setSubmitted(false);
+    setError("");
   }
 
   return (
@@ -101,15 +115,16 @@ export default function Contact() {
             required
           />
 
-          <button type="submit">
-            Send Message <Send size={16} />
+          <button type="submit" disabled={busy}>
+            {busy ? "Sending…" : "Send Message"} <Send size={16} />
           </button>
 
           {submitted && (
             <p className="form-success">
-              Thanks! Your message has been received in this demo.
+              Thanks! Your message has been received and saved for the Globe Roam team.
             </p>
           )}
+          {error && <p className="field-error" role="alert">{error}</p>}
         </form>
       </section>
     </main>

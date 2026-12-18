@@ -10,14 +10,17 @@ import {
 import DestinationCard from "../components/DestinationCard";
 import { useWikiImages } from "../hooks/useWikiImages";
 
-const IMAGE_REQUESTS = destinations.map((d) => ({ id: d.slug, title: d.wiki, query: `${d.name} Nepal`, image: d.image }));
 
 function Destinations() {
   const [query, setQuery] = useState("");
   const [province, setProvince] = useState("All");
   const [region, setRegion] = useState("All");
   const [category, setCategory] = useState("all");
-  const images = useWikiImages(IMAGE_REQUESTS);
+  const imageRequests = useMemo(
+    () => destinations.map((d) => ({ id: d.slug, title: d.wiki, query: `${d.name} Nepal`, image: d.image })),
+    []
+  );
+  const images = useWikiImages(imageRequests);
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();

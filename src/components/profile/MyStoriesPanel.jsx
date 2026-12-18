@@ -51,8 +51,9 @@ export default function MyStoriesPanel({ stories, loading, onChanged }) {
               <div className="story-row-main">
                 <Link to={`/blog/${s.id}`} className="story-row-title">{s.title}</Link>
                 <p className="story-row-meta">
-                  {destinationName(s.destination)} · {s.category} · {s.status === "published" ? "Published" : "Saved"} {formatDate(s.createdAt)}
-                  {s.status !== "published" && <span className={`story-status status-${s.status}`}>{s.status === "rejected" ? "Not approved" : "Draft"}</span>}
+                  {destinationName(s.destination)} · {s.category} · {s.status === "published" ? "Published" : "Submitted"} {formatDate(s.createdAt)}
+                  {s.status !== "published" && <span className={`story-status status-${s.status}`}>{{ rejected: "Not approved", pending: "Awaiting review", draft: "Draft" }[s.status]}</span>}
+                  {s.status === "rejected" && s.moderationNote && <span className="story-note">Moderator note: {s.moderationNote}</span>}
                 </p>
               </div>
 

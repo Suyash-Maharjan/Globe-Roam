@@ -4,10 +4,12 @@ import { authController } from "../controllers/auth.js";
 import { storiesController } from "../controllers/stories.js";
 import { savedController } from "../controllers/saved.js";
 import { reviewsController } from "../controllers/reviews.js";
-import { requireAuth, requireRole } from "../middleware/auth.js";
+import { publicController } from "../controllers/public.js";
+import { buildAdminRoutes } from "./admin.js";
+import { requireAdmin, requireAuth } from "../middleware/auth.js";
 import {
   loginSchema, passwordChangeSchema, profileSchema, registerSchema,
-  reviewSchema, statusSchema, storySchema, validate,
+  contactSchema, reportSchema, reviewSchema, storySchema, validate,
 } from "../utils/validation.js";
 
 const limiter = (max, windowMs, message) =>
@@ -26,10 +28,14 @@ export function buildRoutes(deps) {
   const stories = storiesController(deps);
   const saved = savedController(deps);
   const reviews = reviewsController(deps);
+  const pub = publicController(deps);
 
   const { windowMs } = config.rateLimit;
   router.use(limiter(config.rateLimit.general, windowMs, "Too many requests. Please slow down."));
   const authLimit = limiter(config.rateLimit.auth, windowMs, "Too many attempts. Please wait a few minutes and try again.");
+
+  const reportLimit = limiter(20, windowMs, "You are sending too many reports. Please try again later.");
+  const contactLimit = limiter(config.rateLimit.contact, 60 * 60 * 1000, "Too many messages from your network. Please try again in an hour.");
 
   router.get("/health", async (_req, res) => {
     await pool.query("SELECT 1");
@@ -54,7 +60,16 @@ export function buildRoutes(deps) {
   router.post("/stories", requireAuth, validate(storySchema), stories.create);
   router.put("/stories/:slug", requireAuth, validate(storySchema), stories.update);
   router.delete("/stories/:slug", requireAuth, stories.remove);
-  router.patch("/admin/stories/:slug/status", requireRole("admin"), validate(statusSchema), stories.setStatus);
+
+  // Destinations (public list of active ones, managed from the admin dashboard)
+  router.get("/destinations", pub.destinations);
+
+  // Reports and contact
+  router.post("/reports", reportLimit, requireAuth, validate(reportSchema), pub.report);
+  router.post("/contact", contactLimit, validate(contactSchema), pub.contact);
+
+  // Admin: ONE guard for the whole subtree, so no admin route can be added without it.
+  router.use("/admin", requireAdmin, buildAdminRoutes(deps));
 
   // Saved destinations
   router.get("/saved", requireAuth, saved.list);

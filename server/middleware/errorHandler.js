@@ -27,6 +27,10 @@ export function errorHandler(log = console.error) {
     if (err?.type === "entity.too.large") {
       return res.status(413).json({ error: { code: "TOO_LARGE", message: "Request body is too large." } });
     }
+    // PostgreSQL "data exception" class (22xxx): malformed input that slipped past validation, e.g. a NUL byte.
+    if (typeof err?.code === "string" && err.code.startsWith("22")) {
+      return res.status(400).json({ error: { code: "BAD_INPUT", message: "That request contained invalid data." } });
+    }
     if (isDbDown(err)) {
       log(`[db] unavailable: ${err.code || err.message}`);
       return res.status(503).json({ error: { code: "DB_UNAVAILABLE", message: "The service is temporarily unavailable. Please try again shortly." } });

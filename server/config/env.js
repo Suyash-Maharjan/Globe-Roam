@@ -35,6 +35,7 @@ export function loadConfig(overrides = {}) {
     rateLimit: {
       windowMs: 15 * 60 * 1000,
       general: Number(overrides.rateGeneral ?? process.env.RATE_LIMIT_GENERAL ?? (isTest ? 10000 : 300)),
+      contact: Number(overrides.rateContact ?? process.env.RATE_LIMIT_CONTACT ?? (isTest ? 10000 : 5)),
       auth: Number(overrides.rateAuth ?? process.env.RATE_LIMIT_AUTH ?? (isTest ? 10000 : 20)),
     },
     serveStatic: process.env.SERVE_STATIC === "true",

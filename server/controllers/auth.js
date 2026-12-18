@@ -1,5 +1,5 @@
 import * as users from "../services/users.js";
-import { badRequest, unauthorized } from "../utils/errors.js";
+import { HttpError, badRequest, unauthorized } from "../utils/errors.js";
 
 const regenerate = (req) => new Promise((resolve, reject) => req.session.regenerate((e) => (e ? reject(e) : resolve())));
 const save = (req) => new Promise((resolve, reject) => req.session.save((e) => (e ? reject(e) : resolve())));
@@ -23,6 +23,7 @@ export function authController({ pool, config }) {
     async login(req, res) {
       const user = await users.verifyCredentials(pool, req.body.email, req.body.password, config.bcryptRounds);
       if (!user) throw unauthorized("Incorrect email or password.");
+      if (!user.isActive) throw new HttpError(403, "ACCOUNT_DISABLED", "This account has been deactivated. Please contact Globe Roam support.");
       await startSession(req, user);
       res.json({ user });
     },

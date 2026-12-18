@@ -23,6 +23,8 @@ function Picture({ url, name, avatar, size, className }) {
       style={{ width: size, height: size }}
       src={url}
       alt=""
+      loading="lazy"
+      decoding="async"
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
     />

@@ -1,5 +1,7 @@
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Info } from "lucide-react";
+import ReportButton from "../components/ReportButton";
+import { useAuth } from "../auth";
 import { articleById } from "../data/articles";
 import { getDestination } from "../data/destinations";
 import ArticleBody from "../components/ArticleBody";
@@ -11,6 +13,7 @@ import { errorMessage } from "../services/api";
 
 export default function BlogPost() {
   const { id } = useParams();
+  const { user } = useAuth();
   const editorial = articleById[id];
   const { data: userStory, error, loading, reload } = useAsync(
     () => (editorial ? Promise.resolve(null) : getStory(id)),
@@ -44,9 +47,20 @@ export default function BlogPost() {
       <Link to="/blog" className="back-link back-link-dark">
         <ArrowLeft size={15} aria-hidden="true" /> All stories
       </Link>
+      {!editorial && story.status && story.status !== "published" && (
+        <p className="notice" role="status">
+          <Info size={16} aria-hidden="true" />{" "}
+          {story.status === "pending" && "Only you can see this story. It is waiting for review by the Globe Roam team."}
+          {story.status === "draft" && "Only you can see this draft story."}
+          {story.status === "rejected" && `This story was not approved and is not public.${story.moderationNote ? ` Moderator's note: ${story.moderationNote}` : ""}`}
+        </p>
+      )}
       <ArticleBody story={story} image={images.cover} />
       <div className="article-footer">
         <Link to="/blog" className="secondary-btn">Back to all stories</Link>
+        {!editorial && story.status === "published" && story.authorId !== user?.id && (
+          <ReportButton contentType="story" contentId={story.slug} label="Report this story" />
+        )}
         {dest && (
           <Link to={`/destinations/${dest.slug}`} className="primary-btn">
             Explore {dest.name}

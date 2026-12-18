@@ -67,8 +67,13 @@ export default function WriteStory({ existing = null }) {
       const story = existing
         ? await updateStory(existing.id, form)
         : await createStory(form);
-      toast.success(existing ? "Story updated." : "Story published!");
-      navigate(`/blog/${story.id}`);
+      if (story.status === "pending") {
+        toast.success("Thanks! Your story was submitted and will appear on the blog once it is approved.");
+        navigate("/profile#stories");
+      } else {
+        toast.success(existing ? "Story updated." : "Story published!");
+        navigate(`/blog/${story.id}`);
+      }
     } catch (err) {
       if (err.fields) {
         setErrors(err.fields);
@@ -125,8 +130,8 @@ export default function WriteStory({ existing = null }) {
 
       <section className="write-wrap">
         <p className="notice">
-          <Info size={16} aria-hidden="true" /> Your story is published on Globe Roam under your name
-          and can be read by everyone. You can edit or delete it any time from your profile. Text is
+          <Info size={16} aria-hidden="true" /> Your story is shared on Globe Roam under your name. New
+          stories may be checked by our team before they appear publicly. You can edit or delete it any time from your profile. Text is
           shown exactly as typed; HTML and scripts are never run.
         </p>
 

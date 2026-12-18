@@ -10,15 +10,17 @@ import { errorMessage } from "../services/api";
 import { listStories } from "../services/stories";
 import { useAuth } from "../auth";
 
-const COVER_REQUESTS = destinations.map((d) => ({ id: d.slug, title: d.wiki, query: `${d.name} Nepal`, image: d.image }));
 const NEPAL_COVER = { id: "nepal", title: "Nepal", query: "Nepal Himalaya" };
-const REQUESTS = [...COVER_REQUESTS, NEPAL_COVER];
 
 function Blog() {
   const { user } = useAuth();
   const [category, setCategory] = useState("All");
   const [query, setQuery] = useState("");
-  const images = useWikiImages(REQUESTS);
+  const requests = useMemo(
+    () => [...destinations.map((d) => ({ id: d.slug, title: d.wiki, query: `${d.name} Nepal`, image: d.image })), NEPAL_COVER],
+    []
+  );
+  const images = useWikiImages(requests);
   const { data: stories, error, loading, reload } = useAsync(listStories, "all");
 
   const matches = (s) => {

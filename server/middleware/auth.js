@@ -7,8 +7,9 @@ export function attachUser(pool) {
     const id = req.session?.userId;
     if (!id) return next();
     const user = await findUserById(pool, id);
-    if (user) req.user = user;
-    else await new Promise((resolve) => req.session.destroy(resolve)); // account was deleted
+    // Deleted or deactivated accounts lose their session immediately, so protected features stop working.
+    if (user?.isActive) req.user = user;
+    else await new Promise((resolve) => req.session.destroy(resolve));
     next();
   };
 }
@@ -17,6 +18,9 @@ export function requireAuth(req, _res, next) {
   if (!req.user) return next(unauthorized());
   next();
 }
+
+// Every /api/admin route sits behind this: (1) a valid session, then (2) the admin role.
+export const requireAdmin = (req, res, next) => requireRole("admin")(req, res, next);
 
 export function requireRole(role) {
   return (req, _res, next) => {

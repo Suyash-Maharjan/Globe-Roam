@@ -9,12 +9,13 @@ export function publicUser(row) {
     email: row.email,
     profilePicture: row.profile_picture,
     role: row.role,
+    isActive: row.is_active,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
 }
 
-const COLS = "id, name, email, profile_picture, role, created_at, updated_at";
+const COLS = "id, name, email, profile_picture, role, is_active, created_at, updated_at";
 
 export async function findUserById(pool, id) {
   const { rows } = await pool.query(`SELECT ${COLS} FROM users WHERE id = $1`, [id]);

@@ -11,6 +11,12 @@ const CACHE_KEY = "globeroam_wikiimg_v1";
 const TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 const memory = new Map(); // key -> url | null
+const missing = new Set(); // titles that found nothing this session: never looked up again
+const inflight = new Map(); // request signature -> Promise (identical concurrent calls share one request)
+const TIMEOUT_MS = 8000;
+
+// Only plain https image URLs are ever handed to <img>.
+const safeUrl = (u) => (typeof u === "string" && /^https:\/\//i.test(u) ? u : null);
 
 function readStore() {
   try {
@@ -47,11 +53,22 @@ function remember(key, url) {
   writeStore(store);
 }
 
-async function getJson(params) {
-  const qs = new URLSearchParams({ format: "json", origin: "*", ...params });
-  const res = await fetch(`${API}?${qs}`);
-  if (!res.ok) throw new Error(`Wikipedia API ${res.status}`);
-  return res.json();
+function getJson(params) {
+  const qs = new URLSearchParams({ format: "json", origin: "*", ...params }).toString();
+  if (inflight.has(qs)) return inflight.get(qs);
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  const p = fetch(`${API}?${qs}`, { signal: ctrl.signal })
+    .then((res) => {
+      if (!res.ok) throw new Error(`Wikipedia API ${res.status}`);
+      return res.json();
+    })
+    .finally(() => {
+      clearTimeout(timer);
+      inflight.delete(qs);
+    });
+  inflight.set(qs, p);
+  return p;
 }
 
 async function lookupTitles(titles) {
@@ -72,7 +89,7 @@ async function lookupTitles(titles) {
     const redir = Object.fromEntries((q.redirects || []).map((r) => [r.from, r.to]));
     const byTitle = {};
     Object.values(q.pages || {}).forEach((p) => {
-      if (p.thumbnail?.source) byTitle[p.title] = p.thumbnail.source;
+      if (safeUrl(p.thumbnail?.source)) byTitle[p.title] = p.thumbnail.source;
     });
     chunk.forEach((t) => {
       const n = norm[t] || t;
@@ -94,7 +111,7 @@ async function searchImage(query) {
     pithumbsize: "960",
   });
   const pages = Object.values(data.query?.pages || {})
-    .filter((p) => p.thumbnail?.source)
+    .filter((p) => safeUrl(p.thumbnail?.source))
     .sort((a, b) => a.index - b.index);
   return pages[0]?.thumbnail.source || null;
 }
@@ -106,7 +123,7 @@ export async function fetchImages(requests) {
   requests.forEach((r) => {
     const cached = r.title ? getCachedImage(r.title) : undefined;
     if (cached) out[r.id] = cached;
-    else todo.push(r);
+    else if (!(r.title && missing.has(r.title))) todo.push(r);
   });
   if (!todo.length) return out;
 
@@ -136,9 +153,11 @@ export async function fetchImages(requests) {
         if (url) {
           remember(r.title, url);
           out[r.id] = url;
+        } else if (r.title) {
+          missing.add(r.title);
         }
       } catch {
-        /* ignore */
+        /* network trouble: placeholder shows, and it is retried on the next page load, not in a loop */
       }
     })
   );

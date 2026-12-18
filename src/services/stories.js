@@ -37,7 +37,7 @@ export function validateStory(v) {
   return errors;
 }
 
-const toStory = (s) => ({ ...s, id: s.slug });
+const toStory = (s) => ({ ...s, uuid: s.id, id: s.slug });
 
 function payload(v) {
   return {

@@ -7,12 +7,15 @@ import './index.css'
 import App from './App.jsx'
 import AuthProvider from './components/AuthProvider.jsx'
 import ToastProvider from './components/ToastProvider.jsx'
+import DestinationsProvider from './components/DestinationsProvider.jsx'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <ToastProvider>
       <AuthProvider>
-        <App />
+        <DestinationsProvider>
+          <App />
+        </DestinationsProvider>
       </AuthProvider>
     </ToastProvider>
   </StrictMode>,

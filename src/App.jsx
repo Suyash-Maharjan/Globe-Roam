@@ -1,4 +1,5 @@
 
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
@@ -19,8 +20,22 @@ import Signup from "./pages/Signup";
 import NotFound from "./pages/NotFound";
 import ScrollToTop from "./components/ScrollToTop";
 
+// The admin dashboard is loaded only when someone opens /admin, so public visitors never download it.
+const AdminApp = lazy(() => import("./admin/AdminApp"));
+
 function Layout() {
   const location = useLocation();
+
+  if (location.pathname === "/admin" || location.pathname.startsWith("/admin/")) {
+    return (
+      <>
+        <ScrollToTop />
+        <Suspense fallback={<div className="app-loading" role="status">Loading admin…</div>}>
+          <Routes><Route path="/admin/*" element={<AdminApp />} /></Routes>
+        </Suspense>
+      </>
+    );
+  }
 
   return (
     <>

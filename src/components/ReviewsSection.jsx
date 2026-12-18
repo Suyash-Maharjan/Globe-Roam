@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Pencil, Star, Trash2 } from "lucide-react";
 import Avatar from "./Avatar";
+import ReportButton from "./ReportButton";
 import { useAuth } from "../auth";
 import { useAsync } from "../hooks/useAsync";
 import { useToast } from "../toast";
@@ -191,6 +192,7 @@ export default function ReviewsSection({ destination }) {
                       <Stars value={r.rating} />
                     </header>
                     {r.comment && <p>{r.comment}</p>}
+                    <div className="review-foot"><ReportButton contentType="review" contentId={r.id} /></div>
                   </article>
                 </li>
               ))}

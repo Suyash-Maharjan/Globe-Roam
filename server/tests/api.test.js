@@ -194,7 +194,11 @@ describe("stories", () => {
     await signup(c);
     const res = await c.post("/api/stories").send({ title: "Hi", destination: "mars", category: "Nope", summary: "short", content: "tiny", coverImage: "javascript:alert(1)" });
     expect(res.status).toBe(400);
-    expect(Object.keys(res.body.error.fields).sort()).toEqual(["category", "content", "coverImage", "destination", "summary", "title"]);
+    expect(Object.keys(res.body.error.fields).sort()).toEqual(["category", "content", "coverImage", "summary", "title"]);
+    // The destination is checked against the destinations table.
+    const unknown = await c.post("/api/stories").send(validStory({ destination: "mars" }));
+    expect(unknown.status).toBe(400);
+    expect(unknown.body.error.fields.destination).toBeTruthy();
     expect((await pool.query("SELECT 1 FROM stories")).rowCount).toBe(0);
   });
 

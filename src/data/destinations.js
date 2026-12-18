@@ -39,7 +39,9 @@ export const REGION_TYPES = ["Himalaya", "Hill", "Terai"];
 const interestLabel = Object.fromEntries(INTERESTS.map((i) => [i.id, i.label]));
 export const labelForInterest = (id) => interestLabel[id] || id;
 
-export const destinations = [
+// The original editorial data. It seeds PostgreSQL once (npm run db:migrate) and is the offline
+// fallback if the API cannot be reached. The live list below is replaced with the database copy.
+export const seedDestinations = [
   {
     slug: "kathmandu",
     name: "Kathmandu",
@@ -222,6 +224,7 @@ export const destinations = [
         id: "bkt-pottery",
         name: "Pottery Square workshops",
         wiki: "Pottery Square",
+        query: "Pottery Square Bhaktapur Nepal",
         desc: "Watch potters shape clay on wheels and dry their wares in the open square, then try a small piece yourself with some workshops.",
         tags: ["culture", "food"],
         cost: 2, slots: 0.5,
@@ -1297,22 +1300,28 @@ export const destinations = [
   },
 ];
 
-export const destinationBySlug = Object.fromEntries(
-  destinations.map((d) => [d.slug, d])
-);
+// Live list used by the whole site. It starts as the seed copy and is replaced by the
+// PostgreSQL copy (edited by admins) as soon as the app has loaded it. See setDestinations.
+export let destinations = seedDestinations;
+export let destinationBySlug = Object.fromEntries(destinations.map((d) => [d.slug, d]));
+export let PROVINCES = [];
+export let CATEGORY_IDS = [];
+
+export function setDestinations(list) {
+  destinations = list;
+  destinationBySlug = Object.fromEntries(list.map((d) => [d.slug, d]));
+  PROVINCES = [...new Set(list.map((d) => d.province))].sort();
+  CATEGORY_IDS = [...new Set(list.flatMap((d) => d.categories))];
+}
+setDestinations(seedDestinations);
 
 export function getDestination(slug) {
   return destinationBySlug[slug] || null;
 }
 
-export const PROVINCES = [...new Set(destinations.map((d) => d.province))].sort();
-export const CATEGORY_IDS = [
-  ...new Set(destinations.flatMap((d) => d.categories)),
-];
-
 export function allItems(dest) {
   return [
     ...dest.attractions.map((a) => ({ ...a, kind: "place" })),
-    ...dest.activities.map((a) => ({ ...a, kind: "activity" })),
+    ...(dest.activities || []).map((a) => ({ ...a, kind: "activity" })),
   ];
 }

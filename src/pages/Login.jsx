@@ -8,6 +8,7 @@ const LOGIN_REASONS = {
   profile: "Please log in to view your profile.",
   save: "Please log in to save places.",
   review: "Please log in to write a review.",
+  report: "Please log in to report content.",
 };
 
 export default function Login() {

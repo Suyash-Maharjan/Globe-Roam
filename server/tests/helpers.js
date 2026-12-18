@@ -3,6 +3,7 @@ import { loadConfig } from "../config/env.js";
 import { createPool } from "../config/db.js";
 import { createApp } from "../app.js";
 import { migrate } from "../migrate.js";
+import { seedDestinationsOnce } from "../services/destinations.js";
 
 export const ORIGIN = "http://localhost:5173";
 
@@ -19,7 +20,16 @@ export async function setup(overrides = {}) {
 }
 
 export async function reset(pool) {
-  await pool.query('TRUNCATE users, stories, saved_destinations, reviews, "session" RESTART IDENTITY CASCADE');
+  // DELETE (not TRUNCATE ... CASCADE): destinations reference users, and TRUNCATE CASCADE would empty them too.
+  for (const t of ["reports", "contact_messages", "audit_log", "reviews", "saved_destinations", "stories", '"session"', "users"]) {
+    await pool.query(`DELETE FROM ${t}`);
+  }
+  // Destinations are seeded once by the migration; restore the pristine seeded state for every test.
+  await pool.query("DELETE FROM destinations");
+  await pool.query("DELETE FROM app_meta WHERE key = 'destinations_seeded'");
+  await seedDestinationsOnce(pool);
+  // Most tests publish stories directly; approval-mode tests switch this on themselves.
+  await setApproval(pool, false);
 }
 
 // A tiny cookie-keeping client, like one browser.
@@ -49,3 +59,19 @@ export const validStory = (over = {}) => ({
   coverImage: "",
   ...over,
 });
+
+export async function setApproval(pool, on) {
+  await pool.query(
+    "INSERT INTO app_settings (key, value) VALUES ('require_story_approval', $1) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value",
+    [JSON.stringify(on)]
+  );
+}
+
+// Registers a user and promotes them to admin directly in the database
+// (the same thing `npm run user:admin` does). There is no API to become admin.
+export async function adminClient(app, pool, overrides = {}) {
+  const c = client(app);
+  const { body, user } = await signup(c, overrides);
+  await pool.query("UPDATE users SET role = 'admin' WHERE id = $1", [user.id]);
+  return { c, body, user };
+}

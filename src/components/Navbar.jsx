@@ -1,5 +1,5 @@
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { Bookmark, BookOpen, LogOut, Menu, User, X } from "lucide-react";
+import { Bookmark, BookOpen, LayoutDashboard, LogOut, Menu, User, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useAuth } from "../auth";
 import Avatar from "./Avatar";
@@ -110,6 +110,11 @@ function Navbar() {
                       <Icon size={18} aria-hidden="true" /> {label}
                     </Link>
                   ))}
+                  {user.role === "admin" && (
+                    <Link to="/admin" onClick={closeMenu}>
+                      <LayoutDashboard size={18} aria-hidden="true" /> Admin Dashboard
+                    </Link>
+                  )}
                   <button type="button" className="user-logout" onClick={handleLogout}>
                     <LogOut size={18} aria-hidden="true" /> Logout
                   </button>
