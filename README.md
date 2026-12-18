@@ -88,6 +88,8 @@ Run them separately if you prefer two terminals: `npm run dev:api` and `npm run 
 
 ## 3. Project structure
 ```
+api/index.js            Vercel entry point (exports the Express app; not used locally)
+vercel.json             Vercel build settings, /api and SPA rewrites, security headers
 src/                    React frontend (pages, components, services, hooks)
   admin/                Admin dashboard (lazy-loaded at /admin; its own CSS, pages, API wrapper)
   services/api.js       the single fetch wrapper used by every service
@@ -95,7 +97,7 @@ src/                    React frontend (pages, components, services, hooks)
   components/AuthProvider.jsx   restores login on refresh, exposes login/logout/profile/password
 server/
   app.js                Express app (Helmet, CORS, sessions, origin check, routes, error handler)
-  server.js             starts the HTTP server
+  server.js             starts the HTTP server (local and your own server)
   migrate.js            SQL migration runner
   migrations/           001_init.sql, 002_sessions.sql, 003_admin_foundation.sql (never edit applied ones)
   config/               env loading and the pg pool
@@ -202,7 +204,7 @@ If the browser still holds old stories or saved places, **My Stories** shows a c
 
 ## 8. Testing
 ```powershell
-npm run test:server     # 59 integration tests on the test database
+npm run test:server     # 66 integration tests on the test database
 npm run lint
 npm run build
 ```
@@ -211,6 +213,9 @@ npm run build
 The tests cover registration, duplicate email, validation, login/logout, session cookies, session persistence, password change (and sign-out of other devices), protected routes, profile edits, stories (create/edit/delete, ownership between users, drafts, moderation, HTML stays inert), saved places (per user, duplicates, persistence across logins), reviews (duplicates, ownership, ratings, averages), origin/CSRF blocking, CORS, Helmet, rate limiting, SQL-injection attempts, a database outage, and the whole admin area: 401/403 on every admin route, overview figures, user search and deactivation (including last-admin and self protection), story moderation, destination create/edit/validation and seed equality, reviews, reports (duplicates, own content, removal), contact messages, the audit log, migration idempotency and that no password hash ever appears in a response.
 
 ## 9. Production notes
+**Deploying to Vercel:** see [`docs/DEPLOY_VERCEL.md`](docs/DEPLOY_VERCEL.md) (one project for the site and the API, entry point `api/index.js`, routing in `vercel.json`). To preserve an existing local database, follow [`docs/DATA_MIGRATION.md`](docs/DATA_MIGRATION.md) before switching the production app to the hosted database.
+
+
 - Build the site (`npm run build`) and either host `dist/` yourself or let Express serve it with `SERVE_STATIC=true` (single origin, simplest).
 - Set `NODE_ENV=production`, a strong `SESSION_SECRET`, `CLIENT_ORIGIN=https://your-domain`, and serve over HTTPS (needed for the `Secure` cookie). Behind a proxy or platform set `TRUST_PROXY=1`.
 - If the frontend and API are on different domains: set `VITE_API_URL` at build time, `CLIENT_ORIGIN` to the frontend origin, and `COOKIE_SAMESITE=none` (HTTPS required). Same-site subdomains with `lax` are safer.
