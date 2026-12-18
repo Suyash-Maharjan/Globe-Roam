@@ -16,12 +16,10 @@ const NAV = [
   { to: "/admin/settings", label: "Settings", icon: Settings },
 ];
 
+// Always start with the navigation visible. A previously saved collapsed
+// preference can otherwise leave first-time admin users with an icon-only rail.
 function readCollapsed() {
-  try {
-    return localStorage.getItem("globeroam_admin_collapsed") === "1";
-  } catch {
-    return false;
-  }
+  return false;
 }
 
 export default function AdminLayout() {
