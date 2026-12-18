@@ -10,6 +10,7 @@ function required(name) {
 }
 
 export function loadConfig(overrides = {}) {
+  const onVercel = Boolean(process.env.VERCEL); // Vercel always serves over HTTPS behind its own proxy
   const sessionSecret = overrides.sessionSecret ?? process.env.SESSION_SECRET ?? (isTest ? "test-secret-test-secret-test-secret-123" : required("SESSION_SECRET"));
   if (!isTest && (sessionSecret.length < 32 || /change[-_ ]?me/i.test(sessionSecret))) {
     throw new Error("SESSION_SECRET must be a random string of at least 32 characters (see .env.example).");
@@ -20,6 +21,15 @@ export function loadConfig(overrides = {}) {
     .map((s) => s.trim().replace(/\/$/, ""))
     .filter(Boolean);
 
+  // On Vercel, each preview deployment has its own address. Vercel provides these as system environment
+  // variables, so the site's own deployment addresses are trusted automatically (no wildcard, nothing else).
+  for (const host of [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL, process.env.VERCEL_PROJECT_PRODUCTION_URL]) {
+    if (process.env.VERCEL && host) {
+      const origin = `https://${host}`;
+      if (!clientOrigins.includes(origin)) clientOrigins.push(origin);
+    }
+  }
+
   return {
     isProd,
     isTest,
@@ -29,8 +39,8 @@ export function loadConfig(overrides = {}) {
     clientOrigins,
     // Cookie is Secure in production (needs HTTPS). SameSite=Lax blocks cross-site POSTs.
     cookieSameSite: process.env.COOKIE_SAMESITE || "lax",
-    cookieSecure: process.env.COOKIE_SECURE ? process.env.COOKIE_SECURE === "true" : isProd,
-    trustProxy: process.env.TRUST_PROXY ? Number(process.env.TRUST_PROXY) : isProd ? 1 : 0,
+    cookieSecure: process.env.COOKIE_SECURE ? process.env.COOKIE_SECURE === "true" : isProd || onVercel,
+    trustProxy: process.env.TRUST_PROXY ? Number(process.env.TRUST_PROXY) : isProd || onVercel ? 1 : 0,
     bcryptRounds: isTest ? 4 : Number(process.env.BCRYPT_ROUNDS || 12),
     rateLimit: {
       windowMs: 15 * 60 * 1000,
